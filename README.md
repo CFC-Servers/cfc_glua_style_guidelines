@@ -22,18 +22,18 @@ If you disagree with some guidelines, that's okay! The most important principle 
 
  - [**Spacing**](#spacing)
    - [Around operators](#spaces-around-operators)
-   - [Inside parenthesis](#spaces-inside-parentheses-and-curly-braces-if-they-contain-content)
+   - [Inside parentheses](#spaces-inside-parentheses-and-curly-braces-if-they-contain-content)
    - [After commas](#spaces-after-commas)
    - [Indentation](#indentation-should-be-done-with-4-spaces)
    - [Inside square brackets](#no-spaces-inside-square-brackets)
-   - [Comments](#single-space-after-comment-operators-and-before-if-not-at-start-of-line)
+   - [Comments](#single-space-after-comment-operators-and-before-them-if-not-at-start-of-line)
 
  - [**Newlines**](#newlines)
    - [Limits](#never-have-more-than-2-newlines)
    - [Top-level blocks](#top-level-blocks-should-have-either-1-or-2-newlines-between-them)
    - [Nested blocks](#non-top-level-blockslines-should-never-have-more-than-1-newline-between-them)
    - [Returns](#returns-should-have-one-newline-before-them-unless-the-codeblock-is-only-one-line)
-   - [Chunking](#code-should-be-split-into-managable-chunks-using-a-single-new-line)
+   - [Chunking](#code-should-be-split-into-manageable-chunks-using-a-single-new-line)
 
  - [**GLua**](#gmod-lua-additions)
    - [GMod Operators](#do-not-use-gmod-operators------)
@@ -44,15 +44,17 @@ If you disagree with some guidelines, that's okay! The most important principle 
    - [Local variables and functions](#local-variables-and-functions-should-always-be-written-in-camelcase)
    - [Constants](#constants-should-be-written-in-screaming_snake)
    - [Globals](#global-variables-should-be-written-in-pascalcase)
+   - [Methods](#methods-for-objects-should-be-written-in-pascalcase)
    - [Table keys](#table-keys)
-   - [Throwaway variable](#use-_-as-a-variable-to-throwaway-values-that-will-not-be-used)
+   - [Throwaway variable](#use-_-as-a-variable-for-values-that-will-not-be-used)
    - [Hooks](#hook-naming)
 
  - [**General**](#general)
    - [Quotations](#quotations)
-   - [Parentheses](#do-not-use-redundant-parenthesis)
+   - [Parentheses](#do-not-use-redundant-parentheses)
    - [Multiline Tables](#multiline-tables)
    - [Multiline Function calls](#multiline-function-calls)
+   - [Return early](#return-early-from-functions)
    - [Magic numbers](#magic-numbers-should-be-pulled-out-into-meaningful-variables)
    - [Complex expressions](#complex-expressions-should-be-written-on-multiple-lines-with-meaningful-variable-names)
    - [Semicolons](#never-use-semicolons)
@@ -61,11 +63,16 @@ If you disagree with some guidelines, that's okay! The most important principle 
    - [Line length](#lines-should-be-around-110-characters-long-at-the-most)
 
  - [**Numbers**](#numbers)
- 
+   - [Leading zeros on decimals](#prefer-decimals-with-leading-0s)
+   - [Leading zeros on whole numbers](#prefer-whole-numbers-without-leading-0s)
+   - [Trailing zeros on decimals](#prefer-decimals-with-no-trailing-0s)
+
  - [**Comments**](#comments)
    - [Useless Comments](#do-not-add-useless-comments)
  - [**General Practices**](#general-practices)
    - [Unnecessary `IsValid`](#avoid-unnecessary-isvalidisvalid-checks)
+   - [Vararg `print`](#use-varargs-when-calling-print-with-multiple-values)
+   - [Redundant `tostring`](#avoid-using-tostring-on-numbers-when-concatenating)
 
 ---
 
@@ -79,7 +86,9 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
 
 ---
 
-#  Spacing
+# Spacing
+Most of the spacing rules below are convention rather than correctness, and GLuaLint will enforce them for you. They exist so that every CFC repository looks the same.
+
 ## Spaces around operators
 
   **Good**
@@ -143,7 +152,7 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
   local val = tab[ 5 ] + tab[ 3 ]
   local val2 = tab[ 5 * 3 ]
   ```
-## Single space after comment operators and before if not at start of line
+## Single space after comment operators and before them if not at start of line
 
   **Good**
   ```lua
@@ -243,7 +252,7 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
       return a
   end
   ```
-## Code should be split into managable chunks using a single new line
+## Code should be split into manageable chunks using a single new line
 
   **Good**
   ```lua
@@ -293,60 +302,68 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
 # Gmod lua additions
 ## Do not use GMod operators ( `&&` `||` `!` `!=` )
 
+GMod accepts these C-style operators on top of standard Lua, but standard Lua tooling doesn't. Highlighters won't show them properly, and linters will flag them.
+
   **Good**
   ```lua
-  if a ~= b and not b then end
+  if not IsValid( ent ) or ent:Health() <= 0 then return end
   ```
 
-  **Bad, Garry's operators aren't recognized by standard Lua highlighting**
+  **Bad, highlighters and linters don't handle these operators**
   ```lua
-  if a != b && !b then end
+  if !IsValid( ent ) || ent:Health() <= 0 then return end
   ```
 ## Do not use GMod style comments ( `/* */` and `//` )
+
+Same reasoning as the operators above.
 
   **Good**
   ```lua
   --[[
-    This line does stuff
+    The weapon isn't valid on the tick a player spawns,
+    so delay the loadout by one tick
   ]]
-  do( stuff ) -- Stuff being done
+  timer.Simple( 0, function() ply:Give( "weapon_crowbar" ) end )
   ```
 
-  **Bad, gmod comments aren't recognized by standard Lua highlighting**
+  **Bad, highlighters and linters don't handle these comments**
   ```lua
   /*
-    This line does stuff
+    The weapon isn't valid on the tick a player spawns,
+    so delay the loadout by one tick
   */
-  do( stuff ) // Stuff being done
+  timer.Simple( 0, function() ply:Give( "weapon_crowbar" ) end ) // Delay by one tick
   ```
 ## The use of continue should be avoided if possible
 
+`continue` is a GMod-specific keyword with no standard Lua equivalent, and its implementation [is prone to errors when used in repeat-until loops](https://wiki.facepunch.com/gmod/Specific_Operators). Inverting the condition usually reads just as well:
+
   **Good**
   ```lua
-  for k, v in pairs( tab ) do
-      if IsValid( v ) then
-          v:Remove()
+  for _, ent in pairs( tab ) do
+      if IsValid( ent ) then
+          ent:Remove()
       end
   end
   ```
 
-  **Bad, garry's `continue` is a flawed implementation that [is prone to errors when used in repeat-until loops](https://wiki.facepunch.com/gmod/Specific_Operators)**
+  **Bad, uses GMod's flawed `continue` where an inverted condition works**
   ```lua
-  for k, v in pairs( tab ) do
-      if not IsValid( v ) then continue end
-      v:Remove()
+  for _, ent in pairs( tab ) do
+      if not IsValid( ent ) then continue end
+      ent:Remove()
   end
   ```
-  
-  If your condition is more complicated, consider deferring the logic to another function
+
+  When the condition is more complicated, extract the loop body into a function and rely on early returns instead
   ```lua
   local function processItem( item )
       if not IsValid( item ) then return end
       if not item:IsReady() then return end
-      
+
       item:Process()
   end
-  
+
   for _, item in ipairs( tab ) do
       processItem( item )
   end
@@ -355,60 +372,83 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
 ---
 
 # Naming conventions
+CFC uses casing to communicate scope:
+
+- `camelCase` for locals
+- `PascalCase` for globals
+- `SCREAMING_SNAKE` for constants
+
 ## Local variables and functions should always be written in camelCase
 
   **Good**
   ```lua
-  local myVariable = 10
+  local spawnDelay = 5
+  local closestPlayer = findClosestPlayer( ply:GetPos() )
   ```
 
-  **Bad**
+  **Bad, these don't read as locals**
   ```lua
-  local MyVariable = 10
-  local my_variable = 20
+  local SpawnDelay = 5
+  local closest_player = findClosestPlayer( ply:GetPos() )
   ```
 ## Constants should be written in SCREAMING_SNAKE
 
+SCREAMING_SNAKE matches the casing of GMod's own constants ( `NOTIFY_GENERIC`, `FCVAR_ARCHIVE` ), but it comes at a readability loss, so choose between it and camelCase as appropriate.
+
   **Good**
   ```lua
-  CATEGORY_NAME = "nothing"
-  local MAXIMUM_VALUE = 25
+  local SPAWN_PROTECT_TIME = 10
+  local DROP_INTERVAL = 30
+
+  timer.Simple( SPAWN_PROTECT_TIME, function()
+      removeProtection( ply )
+  end )
   ```
 
-  **Bad**
+  **Bad, constants written as plain locals**
   ```lua
-  CategoryName = "nothing"
-  categoryName = "nothing"
-  category_name = "nothing"
-  local maximumValue = 25
+  local spawnProtectTime = 10
+  local dropInterval = 30
   ```
 ## Global variables should be written in PascalCase
 
+PascalCase makes globals easy to tell apart from locals.
+
   **Good**
   ```lua
-  GlobalVariable = 10
+  WeaponRack = WeaponRack or {}
+
+  function WeaponRack.Init()
+  end
   ```
 
-  **Bad**
+  **Bad, these don't read as globals**
   ```lua
-  globalVariable = 20
-  global_variable = 20
+  weaponRack = {}
+  weapon_rack = {}
   ```
 ## Methods for objects should be written in PascalCase
 
+This is convention, matching the engine's method naming ( `Entity:Remove()`, `Player:AddFrags()` ).
+
   **Good**
   ```lua
-  function classTable:SetHealth( amount )
+  local Vehicle = {}
+  Vehicle.__index = Vehicle
+
+  function Vehicle:Refuel()
+      self.fuel = self.fuelCapacity
   end
   ```
 
-  **Bad**
+  **Bad, doesn't match the engine's method naming**
   ```lua
-  function classTable:setHealth( amount )
+  function Vehicle:refuel()
+      self.fuel = self.fuelCapacity
   end
   ```
 ## Table keys
-### Table keys should only contain `a-z A-Z 0-9` and `\_.` they should not start with `0-9`
+### Table keys should only contain `a-z A-Z 0-9` and `_`/`.`, and they should not start with `0-9`
 
   **Good**
   ```lua
@@ -419,7 +459,9 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
   ```lua
   myTable["my-value"] = 4
   ```
-## Use `_` as a variable to "throwaway" values that will not be used
+## Use `_` as a variable for values that will not be used
+
+We don't allow unused variables, so use `_` when a function returns values you don't need.
 
   **Good**
   ```lua
@@ -432,7 +474,7 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
   end
   ```
 
-  **Bad, `k` isn't used**
+  **Bad, `k` and `canKill` aren't used**
   ```lua
   for k, ply in pairs( player.GetAll() ) do
       local canKill, shouldKill = ply:GetKillData()
@@ -443,9 +485,12 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
   end
   ```
 ## Hook naming:
+
+The `Organization` prefix keeps identifiers unique between addons, and makes them easy to trace on a live server. When you're debugging hooks, timers, or net messages, `ORG_MyAddon_CleanupProps` tells you which addon it came from.
+
   - Hook identifiers should be named as such `Organization_AddonName_HookPurpose`
   - The hook event name should not be included in the identifier.
-    For example, you should not do `ORG_MyAddon_OnDisconnect` or even `ORG_MyAddon_CleanupPropsOnDisconnect`. But`ORG_MyAddon_CleanupProps` would be appropriate. The "HookPurpose" should state what a function does without restating information provided by the event name.
+    For example, you should not do `ORG_MyAddon_OnDisconnect` or even `ORG_MyAddon_CleanupPropsOnDisconnect`. But `ORG_MyAddon_CleanupProps` would be appropriate. The "HookPurpose" should state what a function does without restating information provided by the event name.
   - Hook event names should be named as such `Organization_EventName`
 
 ---
@@ -454,34 +499,36 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
 ## Quotations
 ### You may use single or double quotes, but be consistent
 
+Single and double quotes are interchangeable in Lua, so mixing them is just sloppy. Pick one and stick with it.
+
   **Good, quote usage is consistent**
   ```lua
-  myFunc( "hello ", "world!" )
+  ply:ChatPrint( "The round ends in " .. timeLeft .. " seconds" )
   ```
 
-  **Bad, different quotes are used interchangeably**
+  **Bad, quotes are mixed for no reason**
   ```lua
-  myFunc( "hello ", 'world!' )
+  ply:ChatPrint( "The round ends in " .. timeLeft .. ' seconds' )
   ```
-## Do not use redundant parenthesis
+## Do not use redundant parentheses
 
   **Good**
   ```lua
   if x == y then
   ```
 
-  **Bad, these parenthesis are not necessary**
+  **Bad, these parentheses are not necessary**
   ```lua
   if ( x == y ) then
   ```
-### Redundant parenthesis may be used if it makes the order of operations clear. The author should use their best judgement
+### Redundant parentheses may be used if they make the order of operations clear. The author should use their best judgment
   It's important for the author to remember who their target audience is. Not every reader will be good with maths, and it can be helpful to make equations easy to follow
 
   **Acceptable**
   ```lua
   local amount = ( quantity * modifier ) + baseAmount
   ```
-  
+
   **Unsavory, but fine**
   ```lua
   local amount = quantity * modifier + baseAmount
@@ -489,79 +536,93 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
 
 ## Multiline tables
 ### Elements should begin on the next line and the last line should contain only a closing bracket. Elements inside should be indented once
+
+One element per line also keeps git history clean: adding or changing a key shows up as a one-line diff instead of rewriting a shared line.
+
   **Good**
   ```lua
-  tbl = {
-      v1 = c,
-      v2 = d,
-      v3 = k,
-      v4 = j,
-      v5 = y
+  local weaponData = {
+      class = "weapon_crowbar",
+      damage = 25,
+      delay = 0.4,
+      automatic = false
   }
   ```
-  
+
   **Fine, if both the keys and values are short, it's acceptable to keep them in one line**
   ```lua
-  tbl = { v1 = c, v2 = d, v3 = k, v4 = j, v5 = y }
+  local weaponData = { class = "weapon_crowbar", damage = 25 }
   ```
 
   **Bad, the indentation is inconsistent**
   ```lua
-  tbl = { v1 = v, v2 = d,
-      v3 = k, v4 = j }
+  local weaponData = { class = "weapon_crowbar", damage = 25,
+      delay = 0.4, automatic = false }
   ```
 
 ## Multiline function calls
 ### Multiline function calls should follow the same guidelines as Multiline tables
   **Good**
   ```lua
-  myFunc(
-      "First arg",
-      secondArg,
-      { third, arg }
+  timer.Create(
+      "CFC_DropOffer_" .. ply:SteamID64(),
+      DROP_OFFER_DELAY,
+      1,
+      function()
+          giveDropOffer( ply )
+      end
   )
   ```
-  
+
   **Bad, this indentation is inconsistent (and objectively wrong)**
   ```lua
-  myFunc( "First arg",
-      secondArg, { third, arg } )
+  timer.Create( "CFC_DropOffer_" .. ply:SteamID64(),
+      DROP_OFFER_DELAY, 1, function() giveDropOffer( ply ) end )
   ```
 ## Return early from functions
 
+Guard clauses keep the main path of the function at a single indentation level. Wrapping the body in conditions instead nests the important code one level deeper with every added check.
+
   **Good**
   ```lua
-  function test()
-      if not myThing then return end
+  function giveSpawnItems( ply )
+      if not ply:Alive() then return end
+      if ply:Team() ~= TEAM_BUILDER then return end
 
-      -- Do a bunch of real complicated things
+      ply:Give( "weapon_crowbar" )
+      ply:Give( "gmod_tool" )
   end
   ```
 
-  **Bad, adds an extra level of indentation for no reason**
+  **Bad, the main path is buried a level deep, and the wrapping only grows as checks are added**
   ```lua
-  function test()
-      if myThing then
-          -- Do a bunch of real complicated things
+  function giveSpawnItems( ply )
+      if ply:Alive() then
+          if ply:Team() == TEAM_BUILDER then
+              ply:Give( "weapon_crowbar" )
+              ply:Give( "gmod_tool" )
+          end
       end
   end
   ```
 ## "Magic numbers" should be pulled out into meaningful variables
 
+A bare number forces the reader to guess what it measures. A named constant doesn't.
+
   **Good**
   ```lua
-  local maxX = 25
+  local REVIVE_DELAY = 5
 
-  function checkX( x )
-      return x > maxX
-  end
+  timer.Simple( REVIVE_DELAY, function()
+      revivePlayer( ply )
+  end )
   ```
 
-  **Bad, the significance of `25` is unknown without a meaningful variable name**
+  **Bad, `5` could be seconds, units, or an index**
   ```lua
-  function checkX( x )
-      return x > 25
-  end
+  timer.Simple( 5, function()
+      revivePlayer( ply )
+  end )
   ```
 ## Complex expressions should be written on multiple lines with meaningful variable names
 
@@ -601,7 +662,7 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
   radians = math.rad( deg )
   ```
 
-  **Bad**, the meaning of `3.142` may not be immediately clear. It also suffers a loss in precision compared to `math.pi`
+  **Bad, the meaning of `3.142` may not be immediately clear. It also suffers a loss in precision compared to `math.pi`**
   ```lua
   x = y * 3.142
   radians = deg * ( 3.142 / 180 )
@@ -609,41 +670,42 @@ Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualin
 ## Unnecessarily long conditions should be avoided
 ### Conditions can be pulled out into meaningful variable names to avoid this
 
-  **Good, each check is clear and it's easy to follow the reasoning**
+  **Good, each check is named, so the condition reads like a sentence**
   ```lua
-  local entValid = IsValid( ent )
-  local entOwner = ent:CPPIGetOwner()
-  local ownerVehicleIsVisible = entOwner:GetVehicle():GetColor().a > 0
-  local ownerCapable = entOwner:IsAdmin() or entOwner.canDoThing
+  local doorOwner = door:GetDoorOwner()
+  local isUnowned = doorOwner == nil
+  local canAfford = ply:GetMoney() >= DOOR_PRICE
+  local isNearby = ply:GetPos():DistToSqr( door:GetPos() ) < MAX_USE_DISTANCE_SQR
 
-  if entValid and ownerVehicleIsVisible and ownerCapable then
-      -- doThing
+  if isUnowned and canAfford and isNearby then
+      door:SellTo( ply )
   end
   ```
 
-  **Bad, the conditions are difficult to follow**
+  **Bad, every check has to be decoded in place, and it's easy to lose track of what `and` is combining**
   ```lua
-  if IsValid( ent ) and ent:GetCPPIOwner():GetVehicle():GetColor().a > 0
-    and ( ent:CPPIGetOwner():IsAdmin() or ent:GetCPPIOwner().canDoThing ) then
-      -- do thing
+  if door:GetDoorOwner() == nil and ply:GetMoney() >= DOOR_PRICE and ply:GetPos():DistToSqr( door:GetPos() ) < MAX_USE_DISTANCE_SQR then
+      door:SellTo( ply )
   end
   ```
 ## Lines should be around 110 characters long at the most
 ### This isn't a hard limit, there are plenty of valid exceptions
 
+Long lines are a code smell. They wrap or scroll in side-by-side diffs, and a line that long can usually be split into multiple, better-named pieces (see [long conditions](#unnecessarily-long-conditions-should-be-avoided)).
+
   **Good**
   ```lua
-  if IsValid( ent ) and ent:IsPlayer() and ent:IsAdmin() then
-      local hue = ( CurTime() * 10 ) % 360
-      local color = HSVToColor( hue, 1, 1 ) )
+  local wep = ply:GetActiveWeapon()
+  local isHoldingCrowbar = IsValid( wep ) and wep:GetClass() == "weapon_crowbar"
 
-      ent:SetColor( color )
+  if IsValid( ply ) and ply:Alive() and isHoldingCrowbar then
+      ply:AddFrags( 1 )
   end
   ```
 
-  **Bad, this line is too long and could easily be split into multiple, easy-to-follow lines**
+  **Bad, this line is too long and does three jobs at once**
   ```lua
-  if IsValid( ent ) and ent:IsPlayer() and ent:IsAdmin() then ent:SetColor( HSVToColor( ( CurTime() * 10 ) % 360, 1, 1 ) ) ) end
+  if IsValid( ply ) and ply:Alive() and IsValid( ply:GetActiveWeapon() ) and ply:GetActiveWeapon():GetClass() == "weapon_crowbar" then ply:AddFrags( 1 ) end
   ```
 
 ---
@@ -690,9 +752,9 @@ local decimal = 0.200
 
 ---
 
-#  Comments
+# Comments
 ## Do not add useless comments
-### Good variable and function names can make comments unecessary. Strive for self commenting code. Save comments for complicated code that may not be clear on its own
+### Good variable and function names can make comments unnecessary. Strive for self commenting code. Save comments for complicated code that may not be clear on its own
 
   **Good**
   ```lua
@@ -775,14 +837,14 @@ local function botDebugInfo( bot )
 end
 ```
 
-> [!WARNING]  
+> [!WARNING]
 > The only downside to printing this way is that a tab character is inserted between each entry.
 > This is fine if you're only printing a couple of values, but can get difficult to follow if you're printing multiple values.
 >
 > <details>
 > <summary>You can mitigate this issue by using spacer characters:</summary>
 > <br>
-> 
+>
 > ```lua
 > local function botDebugInfo( bot )
 >    print(
