@@ -889,3 +889,26 @@ for i = 1, #lines do
     print( "Line #" .. tostring( i ), line )
 end
 ```
+
+<br>
+
+## Verify upvalue names when using `debug.getupvalue` on code you don't control
+### Upvalues are fetched by index, so a reorder or rename in the other addon will silently give you the wrong value
+If the code belongs to another addon or the base game, check that the returned name matches the one you expect, and bail out if it doesn't.
+
+**Good, the name is checked before the value is used**
+```lua
+local name, queue = debug.getupvalue( OtherAddon.SendMessage, 2 )
+if name ~= "messageQueue" then
+    ErrorNoHalt( "Couldn't find OtherAddon's messageQueue upvalue, skipping queue override\n" )
+    return
+end
+
+queue.maxSize = 500
+```
+
+**Bad, assumes the upvalue at index 2 will always be `messageQueue`**
+```lua
+local _, queue = debug.getupvalue( OtherAddon.SendMessage, 2 )
+queue.maxSize = 500
+```
